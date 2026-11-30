@@ -31,28 +31,21 @@ class AssetTests(unittest.TestCase):
                     for name in expected:
                         self.assertEqual(archive.read(name), (ROOT / name).read_bytes())
 
-    def test_generated_notebook_matches_sql_and_checked_in_copy(self):
+    def test_notebook_build_is_self_contained_and_matches_checked_in_copy(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as folder:
             root = Path(folder)
-            (root / "sql").mkdir()
-            for name in ("01_create_seed_tables.sql", "02_load_seed_data.sql"):
-                (root / "sql" / name).write_bytes((ROOT / "sql" / name).read_bytes())
             with patch.object(build_notebook, "ROOT", root):
                 generated = json.loads(build_notebook.build().read_text())
             checked_in = json.loads((ROOT / "notebooks/load_sales_lakehouse.ipynb").read_text())
             self.assertEqual(generated, checked_in)
-            sql = "\n".join(
-                "".join(cell["source"])[len("%%sql\n"):]
-                for cell in generated["cells"]
-                if "".join(cell["source"]).startswith("%%sql\n")
-            )
-            for name in ("01_create_seed_tables.sql", "02_load_seed_data.sql"):
-                for statement in (root / "sql" / name).read_text().split(";"):
-                    if statement.strip():
-                        self.assertIn(statement.strip() + ";", sql)
 
     def test_merge_source_aliases_are_inside_subqueries(self):
-        sql = (ROOT / "sql/02_load_seed_data.sql").read_text()
+        notebook = json.loads((ROOT / "notebooks/load_sales_lakehouse.ipynb").read_text())
+        sql = "\n".join(
+            "".join(cell["source"])[len("%%sql\n"):]
+            for cell in notebook["cells"]
+            if "".join(cell["source"]).startswith("%%sql\nMERGE INTO")
+        )
         merges = [statement for statement in sql.split(";") if statement.strip()]
         self.assertEqual(len(merges), 3)
         for statement in merges:
