@@ -1,7 +1,8 @@
-SELECT *
+-- Run in the sales_lakehouse SQL analytics endpoint after the dbt Build.
+-- These read-only T-SQL queries do not require a Spark session.
+SELECT TOP (20) *
 FROM dbo.fct_sales
-ORDER BY order_date DESC, sales_amount DESC
-LIMIT 20;
+ORDER BY order_date DESC, sales_amount DESC, order_id;
 
 SELECT customer_name, SUM(sales_amount) AS revenue
 FROM dbo.fct_sales

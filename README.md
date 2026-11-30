@@ -29,7 +29,7 @@ not require workspace identity or an Airflow connection.
 | 4 | Create a native dbt Job named `sales_dbt_job`. In **dbt configurations → change adapter**, select **Fabric Lakehouse**, select `sales_lakehouse`, and set **Schema = `dbo`**. Apply the profile. The Lakehouse adapter is **`dbt-fabricspark` 1.12.2** in Fabric-managed dbt runtime **1.0** (dbt Core **1.11**, Python **3.12**), per the [current Microsoft runtime matrix](https://learn.microsoft.com/fabric/data-factory/dbt-job-overview#supported-adapters-and-runtime). Do not install or upgrade a local adapter for this native job. |
 | 5 | Download [fabric-dbt-hol-project.zip](fabric-dbt-hol-project.zip?raw=true) and import it into the native Job. This repository's ZIP is **adapted for Lakehouse**: source catalog from `target.lakehouse`, Spark-compatible models, and Delta table materializations for staging and marts. `dbt_project.yml` is at ZIP root; the editable project is also at this repository's root. Inspect its three sources, six models and six tests with Copilot. Set **Advanced Settings → Threads = 1**, **Fail fast = On**, **Full refresh = Off**; leave native scheduling disabled. |
 | 6 | Execute a full native dbt **Build** and inspect actual model/test results, compiled SQL and lineage. Wait for completion; a submitted run is not proof of success. |
-| 7 | Run [sql/03_verify_marts.sql](sql/03_verify_marts.sql) in a Spark SQL notebook attached to `sales_lakehouse`. This starter uses the saved target schema **`dbo`**: `dbo.stg_orders`, `dbo.dim_customer`, `dbo.dim_product` and `dbo.fct_sales`. The `staging`/`marts` folders organize models, not physical schemas. Trace order **1002** from source to fact: quantity **1**, unit price **1200.00**, sales amount **1200.00**. Expected overall sales are **6423.00** across **10 orders**. Stop your verification session when finished. |
+| 7 | Open `sales_lakehouse`, switch from **Lakehouse** to **SQL analytics endpoint** using the top-right dropdown, and select **New SQL query**. Paste and run [sql/03_verify_marts.sql](sql/03_verify_marts.sql). These are **read-only T-SQL** queries; no notebook or extra Spark session is needed. If the new tables are not visible yet, allow automatic metadata sync to complete and refresh the table list. This starter uses the saved target schema **`dbo`**: `dbo.stg_orders`, `dbo.dim_customer`, `dbo.dim_product` and `dbo.fct_sales`. The `staging`/`marts` folders organize models, not physical schemas. Trace order **1002** from source to fact: quantity **1**, unit price **1200.00**, sales amount **1200.00**. Expected overall sales are **6423.00** across **10 orders**. |
 | 8 — Optional | Create a Direct Lake semantic model containing `dim_customer`, `dim_product` and `fct_sales`. Add the two one-to-many dimension-to-fact relationships and a `Total Sales` measure; explore sales by product and customer. |
 
 **Deferred follow-up:** orchestrate and schedule the existing native dbt Job
@@ -52,7 +52,7 @@ and select **Download raw file**.
 | [load_sales_lakehouse.ipynb](https://raw.githubusercontent.com/Remc0000/WinterBootampDBTAirflow/main/notebooks/load_sales_lakehouse.ipynb) | Import into your Fabric workspace as a **Notebook**; attach `sales_lakehouse` before running. |
 | [fabric-dbt-hol-project.zip](fabric-dbt-hol-project.zip?raw=true) | Import into the **native dbt Job**, not the Lakehouse file browser. Keep the ZIP intact; its nine project files have `dbt_project.yml` at ZIP root. |
 | [01_create_seed_tables.sql](sql/01_create_seed_tables.sql?raw=true) and [02_load_seed_data.sql](sql/02_load_seed_data.sql?raw=true) | Already embedded in the load notebook. Inspect these editable Spark SQL sources; do not run a second load just because separate SQL files are supplied. |
-| [03_verify_marts.sql](sql/03_verify_marts.sql?raw=true) | Paste the SQL into a notebook cell starting with `%%sql`, attached to `sales_lakehouse`. This is Spark SQL, not a script to upload to the read-only SQL analytics endpoint. |
+| [03_verify_marts.sql](sql/03_verify_marts.sql?raw=true) | Paste into **New SQL query** in `sales_lakehouse`'s **SQL analytics endpoint** and run it. This is read-only **T-SQL**, with `TOP (20)` rather than Spark's `LIMIT`; do not add `%%sql`. |
 | [skills/](skills/README.md) | Review/register both **complete skill directories** in your Copilot client. Do not upload these to Fabric or import them into the dbt ZIP. |
 
 ## Skills or Microsoft Learn MCP?
@@ -105,6 +105,9 @@ Airflow is deferred: do not start or configure an Airflow environment.
 The SQL, notebook and ZIP are **Lakehouse adaptations**, not Warehouse scripts
 that participants must convert. Staging and marts are physical Delta tables;
 the Lakehouse SQL analytics endpoint remains read-only for table data.
+Scripts `01` and `02` load data through Spark SQL; script `03` verifies it
+through the SQL analytics endpoint with T-SQL. This avoids starting another
+Spark session for verification, but SQL queries still consume capacity.
 Spark runtime versions and the managed **dbt** runtime are separate version
 numbers. A small Spark pool does not select or upgrade the dbt adapter.
 
@@ -182,6 +185,7 @@ documentation, rather than shipping broken `../../common/` paths.
 - [Native dbt adapters and runtime](https://learn.microsoft.com/fabric/data-factory/dbt-job-overview#supported-adapters-and-runtime)
 - [Lakehouse-only dbt pattern](https://learn.microsoft.com/fabric/data-factory/common-dbt-job-patterns#pattern-4-lakehouse-only-medallion)
 - [Configure a native dbt Job](https://learn.microsoft.com/fabric/data-factory/dbt-job-configure)
+- [Query a Lakehouse with its SQL analytics endpoint](https://learn.microsoft.com/fabric/data-engineering/lakehouse-sql-analytics-endpoint)
 - [Airflow workspace identity](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity)
 - [Airflow compute and scheduling trade-offs](https://learn.microsoft.com/fabric/data-factory/apache-airflow-compute)
 
