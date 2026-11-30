@@ -5,8 +5,7 @@ Copilot as your engineering partner.** You will create a Lakehouse, load a small
 sales dataset, build and test your transformations with native Lakehouse dbt,
 and validate the results. You create the resources yourself:
 only a Fabric capacity and workspace are provided. Building a semantic model
-is an optional extension. **Airflow is deferred**, not required for this session:
-do not create or start an Airflow environment for the core lab.
+is an optional extension. The next step is to schedule the jobs with Airflow.
 
 **Before you build:** inspect the Fabric skills available in Copilot. Do they
 cover native **dbt**, the **Lakehouse adapter**, and **Airflow**? If a capability
