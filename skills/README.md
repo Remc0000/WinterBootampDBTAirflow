@@ -35,8 +35,15 @@ installation/discovery rules; follow the documentation for your client.
 Skills do not install Fabric tools, grant permissions or create resources.
 Use Microsoft Learn MCP, if available, for current official documentation.
 Do not install local dbt or an external Airflow runtime for the native lab.
-The workshop's Airflow scheduling extension is described in
-[step 9](../README.md#participant-lab-steps); that route has not been live-validated.
+The [latest rehearsal](../README.md#time-and-compute) completed steps 1–7
+using additional Spark/SQL/modeling skills and execution tools; these two dbt
+skills alone were not sufficient for the whole workshop. The model was saved
+but did not refresh successfully. Airflow resources and a paused DAG were
+saved, but connection attachment and a scheduled run were not completed.
+Follow the [step 8 runbook](../README.md#step-8-direct-lake-runbook-optional)
+and [step 9 runbook](../README.md#step-9-airflow-runbook) for the remaining
+portal actions and acceptance checks. Airflow creation auto-started compute
+in the rehearsal; verify the environment state immediately.
 
 ## Source, refresh and license
 

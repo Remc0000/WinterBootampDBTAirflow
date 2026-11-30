@@ -122,17 +122,20 @@ name; ordinary Airflow UI connection IDs are a different resolution path.
 Enable triggers in the Airflow environment before using `deferrable=True`.
 
 ```python
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from airflow import DAG
 from airflow.providers.microsoft.fabric.operators.run_item import MSFabricRunJobOperator
 
 with DAG(
     dag_id="orchestrate_native_dbt",
-    schedule=None,
-    start_date=datetime(2026, 1, 1),
+    schedule="@once",
+    start_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
     catchup=False,
-    default_args={"retries": 1, "retry_delay": timedelta(minutes=5)},
+    max_active_runs=1,
+    is_paused_upon_creation=True,
+    dagrun_timeout=timedelta(minutes=30),
+    default_args={"retries": 0},
 ) as dag:
     run_dbt_build = MSFabricRunJobOperator(
         task_id="run_dbt_build",
@@ -141,7 +144,9 @@ with DAG(
         item_id="<dbt-job-guid>",
         job_type="DataBuildToolJob",
         wait_for_termination=True,
-        deferrable=True,
+        deferrable=False,
+        timeout=1500,
+        check_interval=30,
     )
 ```
 
@@ -155,7 +160,21 @@ which can duplicate execution.
 Do not treat a portal generator value such as `DBTItems` as interchangeable
 with the published provider's values. Inspect the provider installed in the
 actual Fabric runtime and obtain a real task/run result before claiming that
-the DAG works. This lab's native dbt test does not execute Airflow.
+the DAG works. In the latest rehearsal, the Airflow item, workspace identity,
+code-first connection and paused DAG were persisted, but connection attachment,
+DAG import in the running environment and a scheduled Build were not verified.
+The [workshop runbook](../../../README.md#step-9-airflow-runbook) lists the
+portal steps and acceptance evidence. The template is not an executed example.
+
+Creating the Airflow item **automatically started compute** in that rehearsal.
+Check state immediately and stop the owned environment while preparing.
+Observed StarterPool settings were Small, five nodes and OneHourInactivity;
+inspect actual settings rather than promising a specific auto-pause delay.
+`is_paused_upon_creation` does not pause an existing DAG. Before unpausing,
+verify pause state and absence of an earlier scheduled `@once` run. Observe
+one scheduled run, do not add a manual trigger, and leave native scheduling
+disabled. After terminal task and native-job outcomes, pause the DAG and verify
+the environment is Stopped. An Airflow timeout does not prove a remote run ended.
 
 Workspace identity guidance additionally requires **Allow Code-First
 Artifacts** when creating the Fabric connection (the setting cannot be changed
