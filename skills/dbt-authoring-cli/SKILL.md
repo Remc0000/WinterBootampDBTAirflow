@@ -33,6 +33,7 @@ description: >
 | Task | Reference | Notes |
 |---|---|---|
 | Complete definition retrieval and safe updates | [definition-workflow.md](references/definition-workflow.md) | **Read before definition operations**; synchronous/async results, exact content paths, preservation, readback |
+| Microsoft Learn contracts and coverage | [microsoft-learn-reference.md](references/microsoft-learn-reference.md) | Full definition fields, all adapters/auth, GitHub vs Azure DevOps, pipeline/Variable Library CI/CD, complete logs and pricing; read relevant sections before these operations |
 | API-first Lakehouse setup and browser audit | [api-first-lakehouse.md](references/api-first-lakehouse.md) | Observed Lakehouse profile, OneLake import, compute limits, API/UI evidence boundaries |
 | Native Lakehouse dbt and Airflow | [lakehouse-airflow.md](references/lakehouse-airflow.md) | Engine selection, managed runtime, generic project/DAG, Direct Lake handoff |
 | Models, tests, incremental design and source control | [project-patterns.md](references/project-patterns.md) | Adapter-aware authoring, idempotence, Git-sourced jobs and native scheduling |
@@ -81,11 +82,15 @@ A dbt job is a `DataBuildToolJob` item. Its definition contains:
 
 1. **A content part** describing project + profile + command settings.
 2. **The dbt project files** themselves (`dbt_project.yml`, `models/`, `macros/`, …), stored under `Code/dbt/` and surfaced as definition parts `Code/dbt/...`.
-3. **`.platform`** — common item metadata.
+3. **`.platform`** — optional common metadata in the documented contract; preserve it when present.
 
 > **Content-part compatibility** — the original implementation returned `dbt-content.json`; the public definition contract lists `dbtjob-content.json`. Discover the current item's path via `getDefinition` and require exactly one recognized part. Never silently substitute a name or assume the observed spelling is universal.
 
-### Content part schema (`dbt-content.json`)
+### Observed native content example (`dbt-content.json`)
+
+This saved-service example is not the complete documented REST schema.
+For field types/requirements, `profile.database`, project connection settings,
+and documented-versus-observed differences, read the Microsoft Learn reference.
 
 ```json
 {
@@ -135,7 +140,7 @@ A dbt job is a `DataBuildToolJob` item. Its definition contains:
 > `properties.connectionString`.
 
 - `project.folderPath` is the dbt project folder **relative to the item's `Code/` folder**, so `"dbt"` means the project lives at `Code/dbt/`.
-- The connection is **absolute** (workspaceId + artifactId), so the dbt item can live in *any* workspace and still write to the referenced warehouse (see [Cross-Workspace & Cross-Database](#cross-workspace--cross-database)).
+- Literal workspaceId + artifactId values are **absolute**, subject to target access. Variable Library and relative deployment references require different handling; inspect them before editing.
 
 ### Profile types and connection patterns
 
@@ -169,7 +174,7 @@ For external connection binding, replace `connectionSettings` with:
 | Operation | Description |
 |---|---|
 | `run` | Runs all SQL models in dependency order |
-| `build` | Runs models + seeds + tests in one pass (recommended default) |
+| `build` | Builds the selected models, seeds, snapshots and tests in dependency order |
 | `seed` | Loads CSV files from the `seeds/` directory as managed tables |
 | `test` | Runs schema and data tests defined in `schema.yml` |
 | `compile` | Generates compiled SQL without executing transformations |
@@ -190,7 +195,7 @@ Code/dbt/
 └── schema.yml           # optional tests/descriptions (can also live per-folder)
 ```
 
-- `dbt_project.yml` — the `profile:` value here is cosmetic for Fabric (the real connection comes from `dbt-content.json`); set `name:` to match the top key under `models:`.
+- `dbt_project.yml` — keep project/profile metadata consistent; the native job stores its target connection in the content part, not committed `profiles.yml` credentials. Set `name:` to match the top key under `models:`.
 - Each `.sql` file under `models/` is one model; configure schemas explicitly and verify the adapter's schema naming behavior rather than inferring it from subfolders.
 - `sources.yml` — add a `database: <OtherDatabase>` to a source to emit cross-database 3-part names `[Other].[schema].[table]` (see [Cross-Workspace & Cross-Database](#cross-workspace--cross-database)).
 
@@ -248,7 +253,7 @@ RESOURCE="https://api.fabric.microsoft.com"
 
 1. **Discover** → List workspaces/items, get the warehouse FQDN, `getDefinition` to read the current content part (and its real path).
 2. **Formulate** → Write the dbt project files locally and build the content part (`project`, `profile`, `command`).
-3. **Execute** → Create the item (dedicated endpoint), upload project files to `Code/dbt/`, then `updateDefinition` with **all** parts.
+3. **Execute** → Create/configure the item and deploy the project through one approved route. A definition update must preserve all parts; after DFS uploads, retrieve the current definition rather than unnecessarily re-uploading the files.
 4. **Verify** → Use the dedicated execute endpoint and wait for the job's terminal state; inspect `failureReason` on failure and validate target tables/tests.
 
 Before any create, update, delete, run or schedule change, confirm the resolved
@@ -268,7 +273,7 @@ attempting definition or file operations.
 ## Uploading Project Files to OneLake
 
 The dbt project files live under the item's OneLake path `…/{itemId}/Code/dbt/`. Upload them with the
-OneLake DFS API (token audience **`https://storage.azure.com`**), then register them as definition parts.
+OneLake DFS API (token audience **`https://storage.azure.com`**) and verify byte readback and the resulting definition.
 
 ```bash
 # Storage-scoped token for OneLake DFS (different audience than the control plane!)
@@ -305,7 +310,7 @@ upload_file ./dbt/models/gold/dim_x.sql    models/gold/dim_x.sql
 
 ## Cross-Workspace & Cross-Database
 
-- **Cross-workspace**: the `profile.connectionSettings` points to an absolute `workspaceId` + `artifactId`. The dbt item therefore runs from *any* workspace and writes to the referenced warehouse regardless of where the item lives — useful for separating orchestration from storage. (Verified: a copied dbt item in a different workspace wrote to the original warehouse.)
+- **Cross-workspace**: a profile containing literal `workspaceId` + `artifactId` still targets those resources after copying, subject to permissions. An earlier copied job wrote to its original Warehouse; this is not automatic environment rebinding. Inspect Variable Library expressions and pipeline relative references separately before deployment.
 - **Cross-database sources**: dbt-fabric resolves a `source()` to a 3-part name when the `sources.yml` entry has a `database:` property:
 
   ```yaml
@@ -341,7 +346,7 @@ Fabric Data Warehouse has a reduced T-SQL surface. dbt `table` materialization r
 - **Always `--resource "https://api.fabric.microsoft.com"`** — wrong audience = 401.
 - **Discover the content-part name via `getDefinition`** — it is `dbt-content.json` on the live API (docs say `dbtjob-content.json`). Never hardcode.
 - **Preserve working connection fields** — the original Warehouse implementation used nested `properties.typeProperties` with `endPoint`; current public docs also show a flat contract. Inspect the saved definition and service error before changing a connection shape.
-- **Create the item via `POST …/dataBuildToolJobs`** (body = `displayName` + `description`). The generic `/items` create with a full definition can return `InvalidDefinitionFormat`.
+- **Prefer dedicated empty creation for the verified workflow**: `POST …/dataBuildToolJobs` with `displayName` + `description`. Current item-management docs also support generic `/items` creation with a definition; an earlier `InvalidDefinitionFormat` was payload/service evidence, not proof the entire route is unsupported. Do not combine creation payload and definition.
 - **Prefer the dedicated run endpoint** — `POST …/dataBuildToolJobs/{id}/jobs/execute/instances`. Older generic REST examples used `jobType=Execute`; the Airflow provider supports `job_type="DataBuildToolJob"`. Do not conflate these surfaces or blindly retry alternate job types.
 - **Resend ALL parts in `updateDefinition`** — sending only the content part silently drops the `Code/dbt/*` model files. Read-modify-write, preserving `.platform`.
 - **Base64-encode every part** — REST API expects `payloadType: "InlineBase64"`.
@@ -382,7 +387,7 @@ Fabric Data Warehouse has a reduced T-SQL surface. dbt `table` materialization r
 | 401 Unauthorized | Token expired or wrong audience | `az login`; `--resource "https://api.fabric.microsoft.com"` (or `https://storage.azure.com` for OneLake DFS) |
 | 403 Forbidden on create/update | Insufficient workspace role | Requires Contributor or higher |
 | 404 on getDefinition | Wrong workspace or item ID | Re-discover via list items with `type=DataBuildToolJob` |
-| `InvalidDefinitionFormat` on create | Created via `/items` with full definition | Create with `POST …/dataBuildToolJobs` (name + description), then `updateDefinition` |
+| `InvalidDefinitionFormat` on create | Definition/connection shape, required part or service compatibility mismatch | Compare current contract and a working saved shape; dedicated empty creation then complete configuration is an alternative, not a ban on documented generic creation |
 | 400 on run trigger | Incorrect surface or job type | Prefer the dedicated execute endpoint; distinguish REST `Execute` from Airflow `DataBuildToolJob` |
 | Run fails: `The data source type is not supported` | Adapter or connection shape mismatch | Compare with a working configured definition; the original Warehouse run required nested `typeProperties` and `endPoint` |
 | Run fails: `nvarchar(N) … not supported` | Warehouse rejects nvarchar from `DATENAME`/`CONCAT` | `CAST(... AS VARCHAR(n))` |
@@ -409,7 +414,7 @@ API="https://api.fabric.microsoft.com/v1"
 ### Example 1: Create a dbt Job end-to-end (Fabric Warehouse adapter)
 
 ```bash
-# 1. Create the item (dedicated endpoint — NOT /items with a full definition).
+# 1. Use dedicated empty creation for this workflow; generic creation is also documented.
 JOB_ID=$(az rest --method post --resource "$RESOURCE" \
   --url "$API/workspaces/$WS_ID/dataBuildToolJobs" \
   --headers "Content-Type=application/json" \

@@ -92,6 +92,21 @@ never the definition, project or command line logs. Preserve a configured
 job's actual project/source fields; do not invent `GitHubSourceControl`
 payloads from a UI label or an unmerged skill.
 
+Azure DevOps is a separate documented execution source: organizational account
+or service principal, selected branch, and an optional project subfolder.
+Do not transfer GitHub's classic-PAT/root-only constraints to it. Initial
+connection can seed data; confirm that write before keeping the seed option.
+Repository source connections are distinct from workspace Git synchronization.
+See [microsoft-learn-reference.md](microsoft-learn-reference.md) for both routes.
+
+For environment promotion, the documented Warehouse pattern uses Variable
+Library references assigned through **Edit connection**, not blanket ID
+replacement. Connection name and schema are not variable-enabled. Deploy job
+and library together, verify the destination's active value set, and retain
+pipeline-to-job relative references when deploying both items. Supported
+variable fields differ by adapter; do not claim the Warehouse example proves
+Lakehouse parity. The Microsoft Learn reference details the active-set rules.
+
 Fabric currently limits project imports to 5,000 files and does not provide
 build caching across runs. For larger projects, use the documented GitHub
 execution route or split by an intentional ownership/dependency boundary.
@@ -105,12 +120,19 @@ and overlap/retry policy before saving. For ingestion → dbt → validation →
 semantic-model refresh dependencies, use orchestration rather than unrelated
 schedules. The Airflow pattern is in [lakehouse-airflow.md](lakehouse-airflow.md).
 Do not invent a dbt-specific schedule API or parameters from notebook examples.
+The native pipeline dbt activity supports OAuth/SPN/managed identity, dynamic
+content in Settings, and a named `selectors.yml` selector that overrides
+`select`/`exclude`. Keep orchestration authentication separate from target
+adapter authentication. Do not pass an invented runtime-options body to the
+dedicated execute API.
 
 Inspect per-model run output and downloaded logs where authorized.
 `run_results.json` provides resource statuses/timing and `manifest.json`
 provides resource/dependency metadata when those artifacts are present. Cite
 the actual run and artifacts, distinguish errors from warnings/skips, and
 never interpret missing artifacts as a clean build.
+Use `detailed_monitoring_output_path` from the run's downloaded Output JSON
+where available. A 10-MB UI rendering limit is not proof full logs are absent.
 
 The Fabric UI supports `dbt docs generate` and stores its artifacts in the
 run's OneLake `target` folder; it currently does not render them in Fabric.

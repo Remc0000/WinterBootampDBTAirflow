@@ -4,6 +4,9 @@ Documentation and observed API behavior checked on **2026-11-30**. Distinguish
 documented contracts, persisted definitions, successful runs and UI-only
 observations. A saved profile is not proof that its transformations succeeded.
 No complete browser-free replay of every workshop action is claimed.
+For the complete documented field/adapter matrix and additional Learn guidance
+on Azure DevOps, pipeline activity, Variable Library, full logs and pricing,
+read [microsoft-learn-reference.md](microsoft-learn-reference.md).
 
 ## What can replace the browser?
 
@@ -11,7 +14,7 @@ No complete browser-free replay of every workshop action is claimed.
 |---|---|---|
 | Locate the workspace, Lakehouse or dbt Job | Paginated workspace/item lists, followed by exact name/type resolution | Used in the lab. Reject missing or ambiguous names. |
 | Create a schema-enabled Lakehouse | Create Lakehouse/item with `enableSchemas: true`, then retrieve Lakehouse properties | Used in the lab. Confirm `properties.defaultSchema`; do not infer schema support from its display name. |
-| Create an empty native dbt Job | Dedicated `POST /workspaces/{workspaceId}/dataBuildToolJobs`; generic item creation without a definition was also accepted | Generic empty creation was observed; do not generalize this to generic create with a full dbt definition. |
+| Create an empty native dbt Job | Dedicated `POST /workspaces/{workspaceId}/dataBuildToolJobs`; generic item creation without a definition was also accepted | Generic empty creation was observed. Current item-management docs also support generic create-with-definition; that complete route was not replayed here. |
 | Choose Fabric Lakehouse, select the target and enter `dbo` | Read-modify-write the full dbt definition using the observed Lakehouse profile below | Initial selection was done in the UI to discover the real shape. Public API save and readback were then verified. A second fresh-job, fully API-only replay was not performed. |
 | Set Build, Threads=1, Fail fast | Update `command.operation` / `command.arguments` in the same complete definition | Used and read back. Preserve unrelated profile/project settings and all parts. |
 | Import the project ZIP | Unpack the approved project and upload files to the item's `Code/dbt/` via OneLake DFS, or use approved definition parts | DFS create/append/flush and byte readback were used. A later `getDefinition` exposed the nine project files without a second file upload through updateDefinition. |

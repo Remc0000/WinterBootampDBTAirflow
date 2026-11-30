@@ -34,6 +34,7 @@ description: >
 | Task | Reference | Notes |
 |---|---|---|
 | Retrieve a complete definition | [definition-workflow.md](../dbt-authoring-cli/references/definition-workflow.md) | **Read before getDefinition**; both response modes, result retrieval, exact content paths |
+| Microsoft Learn contracts and coverage | [microsoft-learn-reference.md](../dbt-authoring-cli/references/microsoft-learn-reference.md) | Full contract/auth matrix, GitHub vs Azure DevOps, Variable Library/pipeline references, complete logs and pricing; read relevant sections for these inspections |
 | API versus browser evidence | [api-first-lakehouse.md](../dbt-authoring-cli/references/api-first-lakehouse.md) | Live profile and artifact discovery; actual Spark allocation; unsupported snapshot-API boundary |
 | Lakehouse adapter, Airflow and Direct Lake | [lakehouse-airflow.md](../dbt-authoring-cli/references/lakehouse-airflow.md) | Engine distinction, provider job type and validation handoffs |
 | Artifacts, Git-sourced jobs and schedules | [project-patterns.md](../dbt-authoring-cli/references/project-patterns.md) | Run evidence and source/schedule inspection |
@@ -112,11 +113,18 @@ RESOURCE="https://api.fabric.microsoft.com"
 | Operation | What it does |
 |---|---|
 | `run` | Runs all SQL models in dependency order |
-| `build` | Builds models + seeds + tests in a single pass |
+| `build` | Builds selected models, seeds, snapshots and tests in dependency order |
 | `seed` | Loads CSV files from `seeds/` directory as managed tables |
 | `test` | Runs schema and data tests defined in `schema.yml` |
 | `compile` | Generates compiled SQL without executing transformations |
 | `snapshot` | Captures slowly changing dimensions over time |
+| `show` | REST-documented result preview without persisting a model |
+
+The Fabric UI also documents `dbt docs generate`, producing `index.html`,
+`manifest.json` and `catalog.json` in the run's OneLake `target` output without
+rendering those docs in Fabric. `docs` is not a documented REST operation.
+Pipeline activity command choices are a separate surface; do not assume the
+same enum everywhere.
 
 ### Discovery Sequence
 
@@ -158,6 +166,14 @@ az rest --method get --resource "https://api.fabric.microsoft.com" \
 4. **Iterate** → Drill into specific failures or configuration details.
 5. **Present** → Summarize findings or generate a comparison table across jobs.
 > **Monitoring note**: Job instance status and `failureReason` are job-level evidence, not equivalents of the UI's per-model Lineage, Compiled SQL, and Run Results views. Use authorized run output/logs and `run_results.json`/`manifest.json` when available; report missing artifacts rather than inferring model-level success from a job-level response.
+
+For full logs, inspect downloaded `dbt-output-<run_id>.json` and its
+`detailed_monitoring_output_path`, or use authorized OneLake path discovery.
+The documented **10-MB** lineage/output-table rendering limit is not a complete
+log limit. Never rerun transformations just because the visualization is
+truncated. Before configuration comparisons, distinguish literal target IDs
+from Variable Library expressions, and GitHub root/classic-PAT constraints
+from Azure DevOps Entra/SPN and subfolder support.
 
 For Lakehouse jobs, distinguish the **managed dbt runtime** from the **Spark
 runtime**. The Microsoft matrix checked on 2026-11-30 lists

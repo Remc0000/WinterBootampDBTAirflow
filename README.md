@@ -21,6 +21,11 @@ This repository includes reviewed copies of
 These files are not automatically installed or loaded by your Copilot client.
 They distinguish the documented managed adapter version from the latest
 self-hosted package and from the Spark runtime version.
+The [Microsoft Learn coverage reference](skills/dbt-authoring-cli/references/microsoft-learn-reference.md)
+maps 14 reviewed pages to the relevant instructions, including the complete
+definition contract, Azure DevOps, pipeline activity, Variable Library CI/CD,
+full OneLake logs and capacity pricing. Documented features are distinguished
+from the features actually exercised in this lab.
 
 If a suitable skill exists, inspect its supported operations and use it within
 its documented scope. If it does not, decide what you need:
