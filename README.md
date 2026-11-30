@@ -10,9 +10,7 @@ is an optional extension. The next step is to schedule the jobs with Airflow.
 **Before you build:** inspect the Fabric skills available in Copilot. Do they
 cover native **dbt**, the **Lakehouse adapter**, and **Airflow**? If a capability
 is missing, should you create your own skill or use **Microsoft Learn MCP**?
-Explain your choice before executing anything. The two reviewed dbt skills are
-included in [skills/](skills/README.md); see the
-[guidance below](#skills-or-microsoft-learn-mcp) for this challenge.
+Explain your choice before executing anything.
 
 ## Participant lab steps
 
