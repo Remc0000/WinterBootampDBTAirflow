@@ -31,12 +31,15 @@ not require workspace identity or an Airflow connection.
 | 6 | Execute a full native dbt **Build** and inspect actual model/test results, compiled SQL and lineage. Wait for completion; a submitted run is not proof of success. |
 | 7 | Open `sales_lakehouse`, switch from **Lakehouse** to **SQL analytics endpoint** using the top-right dropdown, and select **New SQL query**. Paste and run [sql/verify_marts.sql](sql/verify_marts.sql). These are **read-only T-SQL** queries; no notebook or extra Spark session is needed. If the new tables are not visible yet, allow automatic metadata sync to complete and refresh the table list. This starter uses the saved target schema **`dbo`**: `dbo.stg_orders`, `dbo.dim_customer`, `dbo.dim_product` and `dbo.fct_sales`. The `staging`/`marts` folders organize models, not physical schemas. Trace order **1002** from source to fact: quantity **1**, unit price **1200.00**, sales amount **1200.00**. Expected overall sales are **6423.00** across **10 orders**. |
 | 8 — Optional | Create a Direct Lake semantic model containing `dim_customer`, `dim_product` and `fct_sales`. Add the two one-to-many dimension-to-fact relationships and a `Total Sales` measure; explore sales by product and customer. |
+| 9 | **Schedule the native dbt Job with Airflow.** Ask Copilot to help create a Fabric **Apache Airflow Job** named `sales_dbt_airflow`, using an [Airflow Starter pool](https://learn.microsoft.com/fabric/data-factory/apache-airflow-compute), not an always-on custom pool. Configure and attach a [Fabric connection with workspace identity](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity), including **Allow Code-First Artifacts**, **Fabric Connections** and **Member** access for the identity in the target workspace; request administrator help if required and do not enable Git sync for this route. Create a DAG named `schedule_sales_dbt` and use **Run Fabric Artifact** in its editor to select the existing `sales_dbt_job`. Review the generated DAG with Copilot: wait for the dbt run to finish, propagate failures, and use `catchup=False`, `max_active_runs=1` and `retries=0`. Leave deferrable execution off for this simple demo. Keep the DAG paused while preparing; set `schedule="@once"`, start the environment and unpause to observe **one scheduled run**, not an additional manual run. Inspect both the Airflow task and its linked native dbt Build. Pause the DAG after the demo and stop only your lab Airflow environment once the active run finishes. Leave native dbt scheduling disabled to prevent duplicate execution. |
 
-**Deferred follow-up:** orchestrate and schedule the existing native dbt Job
-with Fabric Airflow. No Airflow setup, DAG upload or scheduled run is required
-now, and no ready-to-upload, runtime-verified DAG is claimed. Native dbt
-scheduling also stays disabled. The optional semantic model and the deferred
-Airflow extension are outside the core lab's time target.
+Step 9 schedules the existing native Job; it does not install local dbt or
+reload the sample data. The single Airflow run starts **one additional dbt
+Build**, so keep the small Spark pool selected for that Job. `@once` demonstrates
+the scheduler without repeated runs. A recurring cron schedule needs an active
+scheduler; a stopped Starter pool is not an unattended production scheduler.
+The optional semantic model and Airflow extension are outside the core lab's
+time target. The Airflow route is documented but has not been live-validated.
 
 ## Downloads and uploads
 
@@ -96,7 +99,7 @@ For gaps, use Microsoft Learn MCP, if available, to research current official
 documentation. Should we reuse a skill, write a reusable skill, or just use
 Learn MCP for this exercise? Explain the trade-off before taking action.
 Do not create resources, install packages or change tenant settings yet.
-Airflow is deferred: do not start or configure an Airflow environment.
+Keep Airflow stopped until step 9 and confirm the test budget before starting it.
 ```
 
 ## Time and compute
@@ -127,7 +130,7 @@ environment-aware schema macro did not honor `+schema: gold/staging` as
 ineffective settings and the verification SQL uses the observed `dbo` schema.
 
 The target for the **core Lakehouse/dbt lab is 50 minutes**, excluding the optional
-semantic model and deferred Airflow extension. A complete participant rehearsal
+semantic model and the Airflow extension in step 9. A complete participant rehearsal
 from an empty workspace has **not yet established that timing**, and actual CU
 consumption has not been measured. Do not treat individual successful-run times
 or the original Warehouse lab's timing as a promise for this route.
@@ -153,8 +156,9 @@ Before calling this a proven 50-minute, low-capacity lab, rehearse the complete
 participant route, including permissions, item creation, imports and Spark
 startup; measure actual CU usage. Confirm that participants can create the
 small pool or have a workspace admin available. The optional semantic model
-is not part of the verified native dbt path. Airflow validation is deliberately
-deferred, not a prerequisite blocking this core session.
+is not part of the verified native dbt path. Step 9 still needs an end-to-end
+Airflow scheduling rehearsal; its presence in the instructions is not proof
+that the authentication, deployed provider and scheduled run have been tested.
 
 ## Editing the starter
 

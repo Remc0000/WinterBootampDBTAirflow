@@ -35,7 +35,8 @@ installation/discovery rules; follow the documentation for your client.
 Skills do not install Fabric tools, grant permissions or create resources.
 Use Microsoft Learn MCP, if available, for current official documentation.
 Do not install local dbt or an external Airflow runtime for the native lab.
-Airflow is deferred in the current workshop.
+The workshop's Airflow scheduling extension is described in
+[step 9](../README.md#participant-lab-steps); that route has not been live-validated.
 
 ## Source, refresh and license
 
