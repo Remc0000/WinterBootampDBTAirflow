@@ -20,15 +20,16 @@ class AssetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT) as folder:
             output = Path(folder) / "project.zip"
             package_dbt.package(output)
-            with ZipFile(output) as archive:
-                expected = {"dbt_project.yml"} | {
-                    path.relative_to(ROOT).as_posix()
-                    for path in (ROOT / "models").rglob("*")
-                    if path.is_file() and path.suffix in {".sql", ".yml", ".yaml"}
-                }
-                self.assertEqual(set(archive.namelist()), expected)
-                for name in expected:
-                    self.assertEqual(archive.read(name), (ROOT / name).read_bytes())
+            expected = {"dbt_project.yml"} | {
+                path.relative_to(ROOT).as_posix()
+                for path in (ROOT / "models").rglob("*")
+                if path.is_file() and path.suffix in {".sql", ".yml", ".yaml"}
+            }
+            for path in (output, ROOT / "fabric-dbt-hol-project.zip"):
+                with self.subTest(archive=path.name), ZipFile(path) as archive:
+                    self.assertEqual(set(archive.namelist()), expected)
+                    for name in expected:
+                        self.assertEqual(archive.read(name), (ROOT / name).read_bytes())
 
     def test_generated_notebook_matches_sql_and_checked_in_copy(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as folder:

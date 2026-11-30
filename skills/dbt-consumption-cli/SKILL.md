@@ -12,10 +12,14 @@ description: >
   trigger dbt job, monitor dbt.
 ---
 
-> **Updates:** use the host's supported plugin update flow or an approved manual
-> checkout refresh. Do not depend on an unavailable `check-updates` skill or
-> update an installed plugin without approval. Recheck the managed runtime
-> matrix before relying on an adapter version.
+> **Keep this skill current:** review official sources periodically while the
+> skill is in active use, and whenever new documentation, runtime/provider
+> changes or contradictory results are found. Follow
+> [refresh-and-validation.md](../dbt-authoring-cli/references/refresh-and-validation.md):
+> record the review date, distinguish documented from tested behavior, and
+> obtain approval before changing installed skills or running
+> capacity-consuming tests. Use the host's supported update flow or an
+> approved checkout refresh; do not depend on an unavailable `check-updates` skill.
 
 > **Telemetry — MANDATORY.** Every `api.fabric.microsoft.com` call must carry
 > `x-ms-fabric-skill: dbt-consumption-cli` (`az rest`: `--headers "x-ms-fabric-skill=dbt-consumption-cli"`),
@@ -33,6 +37,7 @@ description: >
 
 | Task | Reference | Notes |
 |---|---|---|
+| Keeping the skill current | [refresh-and-validation.md](../dbt-authoring-cli/references/refresh-and-validation.md) | Review triggers, source checks, bounded tests, evidence levels and safe publication |
 | Retrieve a complete definition | [definition-workflow.md](../dbt-authoring-cli/references/definition-workflow.md) | **Read before getDefinition**; both response modes, result retrieval, exact content paths |
 | Microsoft Learn contracts and coverage | [microsoft-learn-reference.md](../dbt-authoring-cli/references/microsoft-learn-reference.md) | Full contract/auth matrix, GitHub vs Azure DevOps, Variable Library/pipeline references, complete logs and pricing; read relevant sections for these inspections |
 | API versus browser evidence | [api-first-lakehouse.md](../dbt-authoring-cli/references/api-first-lakehouse.md) | Live profile and artifact discovery; actual Spark allocation; unsupported snapshot-API boundary |

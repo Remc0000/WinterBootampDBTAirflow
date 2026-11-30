@@ -11,10 +11,14 @@ description: >
   dbt test, dbt models, dbt Lakehouse, DataBuildToolJob.
 ---
 
-> **Updates:** use the host's supported plugin update flow or an approved manual
-> checkout refresh. Do not depend on an unavailable `check-updates` skill or
-> update an installed plugin without approval. Recheck the managed runtime
-> matrix before relying on an adapter version.
+> **Keep this skill current:** review official sources periodically while the
+> skill is in active use, and whenever new documentation, runtime/provider
+> changes or contradictory results are found. Follow
+> [refresh-and-validation.md](references/refresh-and-validation.md): record the
+> review date, distinguish documented from tested behavior, and obtain approval
+> before changing installed skills or running capacity-consuming tests.
+> Use the host's supported update flow or an approved checkout refresh;
+> do not depend on an unavailable `check-updates` skill.
 
 > **Telemetry — MANDATORY.** Every `api.fabric.microsoft.com` call must carry
 > `x-ms-fabric-skill: dbt-authoring-cli` (`az rest`: `--headers "x-ms-fabric-skill=dbt-authoring-cli"`),
@@ -32,6 +36,7 @@ description: >
 
 | Task | Reference | Notes |
 |---|---|---|
+| Keeping the skill current | [refresh-and-validation.md](references/refresh-and-validation.md) | Review triggers, source checks, bounded tests, evidence levels and safe publication |
 | Complete definition retrieval and safe updates | [definition-workflow.md](references/definition-workflow.md) | **Read before definition operations**; synchronous/async results, exact content paths, preservation, readback |
 | Microsoft Learn contracts and coverage | [microsoft-learn-reference.md](references/microsoft-learn-reference.md) | Full definition fields, all adapters/auth, GitHub vs Azure DevOps, pipeline/Variable Library CI/CD, complete logs and pricing; read relevant sections before these operations |
 | API-first Lakehouse setup and browser audit | [api-first-lakehouse.md](references/api-first-lakehouse.md) | Observed Lakehouse profile, OneLake import, compute limits, API/UI evidence boundaries |
